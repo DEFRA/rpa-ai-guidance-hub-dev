@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Fails if a Dockerfile or Compose file breaks the AICE Docker style guide:
 #   - a FROM image has no tag, or uses latest
+#   - a FROM image has no @sha256: digest
 #   - a FROM image is built from an ARG (contains ${)
-#   - a Compose image: has no @sha256: digest
+#   - a Compose image: has no tag, or no @sha256: digest
 set -euo pipefail
 
 status=0
@@ -22,6 +23,8 @@ while IFS= read -r file; do
       name=${image%%@*}
       if [[ "${name##*/}" != *:* || "$name" == *:latest ]]; then
         fail "$file: image has no exact tag: $line"
+      elif [[ "$image" != *'@sha256:'* ]]; then
+        fail "$file: image has no @sha256 digest: $line"
       fi
     fi
     stages="$stages $stage"
@@ -30,7 +33,11 @@ done < <(git ls-files '*Dockerfile' '*Dockerfile.*')
 
 while IFS= read -r file; do
   while IFS= read -r line; do
-    if [[ "$line" != *'@sha256:'* ]]; then
+    image=$(awk '{ print $2 }' <<<"$line")
+    name=${image%%@*}
+    if [[ "${name##*/}" != *:* || "$name" == *:latest ]]; then
+      fail "$file: Compose image has no exact tag: $line"
+    elif [[ "$image" != *'@sha256:'* ]]; then
       fail "$file: Compose image has no @sha256 digest: $line"
     fi
   done < <(grep -E '^[[:space:]]*image:' "$file" || true)

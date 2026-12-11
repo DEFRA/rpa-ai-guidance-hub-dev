@@ -15,23 +15,6 @@ updates:
       time: '10:30'
       timezone: 'Europe/London'
 
-  # Update Docker Compose images
-  - package-ecosystem: docker-compose
-    directories:
-      - /
-      - /dependencies
-      - /service-compose
-    cooldown:
-      default-days: 7
-    groups:
-      docker-compose:
-        patterns:
-          - '*'
-    schedule:
-      interval: weekly
-      time: '10:30'
-      timezone: 'Europe/London'
-
   # Update the log-pipeline's npm dependencies
   - package-ecosystem: npm
     directory: /compose/log-pipeline
