@@ -37,7 +37,7 @@ There is no test suite in this repo.
 - **`service-compose/*.yaml` filenames are load-bearing.** The clone/pull/update scripts derive each repo name by stripping `.yaml` from these filenames and cloning `https://github.com/DEFRA/<name>.git`. Adding a service means adding both a `service-compose/<repo-name>.yaml` and its `include` in `compose.yaml`. This is why third-party services we do not develop live in `dependencies/` instead — a `service-compose/cdp-uploader.yaml` would make the scripts clone the uploader's source.
 - Services build from `../repos/<name>` using the `development` build target and bind-mount source for live reload. Both also use compose `develop.watch` to rebuild when their dependency manifest changes (`pyproject.toml` / `package.json`) — that half only takes effect under `docker compose watch`.
   - **API** reloads via uvicorn: `PYTHON_ENV=development` sets `reload=True` in `app/entrypoints/fastapi.py`, watching the bind-mounted `app/`.
-  - **UI** reloads via `npm run start:dev`, which runs two watchers: `vite build --watch` rebuilds the client assets from `src/client` into `/home/node/.public`, and `node --watch` restarts the server when a watched `src/` directory or `.public` changes (the `--watch-path` list in the UI's `server:watch` script). File events reach the container through the bind mount; no polling is needed. Port 9229 is used only if the container runs `npm run server:debug`.
+  - **UI** reloads via `npm run start:dev`, which runs two watchers: `vite build --watch` rebuilds the client assets from `src/client` into `/home/node/.public`, and `node --watch` restarts the server when a watched `src/` directory or `.public` changes (the `--watch-path` list in the UI's `server:watch` script). File events reach the container through the bind mount; no polling is needed. Port 9229 is not published by default; add `-f compose.debug.yaml` to run the UI under `node --inspect-brk` with 9229 on localhost.
 - **`floci`** (image `floci/floci`) is a LocalStack-style AWS emulator on port 4566 providing S3, SQS and SNS. Scripts in `compose/floci/start.d/` run at startup in filename order; the final `99-ready.sh` writes `/tmp/READY`, which the healthcheck greps so dependents wait until AWS setup is complete.
   - `01-cdp-uploader.sh` — creates cdp-uploader's own quarantine bucket and scan queues; do not add app resources here.
   - `10-setup-resources.sh` — creates app-specific resources (the hub's buckets, its conversions queue, search's `indexing` and FIFO `index_sync` queues, each with a `-deadletter` queue, the API's `guide_events` SNS topic, and the topic's subscription from the indexing queue). **Add new app buckets/queues/topics here.**
@@ -47,6 +47,8 @@ There is no test suite in this repo.
 - **`cdp-uploader`** (`dependencies/cdp-uploader.yaml`) is the platform's file-upload service, on port 7337. Uploads land in `cdp-uploader-quarantine`, are scanned, and are copied to whichever destination bucket the initiating service named — here `rpa-ai-guidance-hub-source-docs`. `MOCK_VIRUS_SCAN_ENABLED` stubs out ClamAV (clean after 3s), so no scanner container is needed. Nothing consumes it yet; it is wired up ready.
   - Unlike the reference project, there is no `nginx-proxy` in front of it. That proxy exists to serve `uploader.*.sslip.io` virtual hosts, nothing addresses the uploader that way (both URL variables point straight at 7337), and it costs a bind-mount of the Docker socket.
 - **CDP log view** (`dependencies/log-pipeline.yaml`, opt-in `logs` profile): `opensearch` + `opensearch-dashboards` + `log-pipeline`. `log-pipeline` (source in `compose/log-pipeline/`) reads the read-only Docker socket, tails every container in this compose project and runs each line through `@defra/cdp-log-pipeline`'s `createPipeline()`. It indexes the results into `cdp-logs` (with CDP's real mapping, read from the package), `cdp-broken-logs`, `cdp-audit-logs` and `cdp-log-pipeline-report` (the `--explain` output). It also provisions the Dashboards index patterns and saved searches on startup. The first time it follows a service it also creates a dashboard for it (`service-<name>`, CDP's per-service layout, Application Logs only; MongoDB logs are left out on purpose). Document ids hash container id + Docker timestamp + line, so re-reads are idempotent. To pick up CDP pipeline changes, bump the package version. Do not re-implement the pipeline here. The UI's `LOG_FORMAT` is `${LOG_FORMAT:-pino-pretty}`, so it can be switched to `ecs` for this.
+- Every published port is bound to `127.0.0.1`, so nothing is reachable from the LAN.
+- Image pinning follows the AICE Docker style guide: compose images are `image:tag@sha256:<digest>` (keep both when bumping), the log-pipeline Dockerfile is pinned to an exact tag and digest. `scripts/check-unpinned-dependencies.sh` enforces this. Dependabot updates the log-pipeline Dockerfile, its npm packages and the uv tooling, but not the compose images (it only discovers `compose*.y*ml` filenames, which the `dependencies/` and `service-compose/` files are not), so bump those by hand.
 - One Docker network, `rpa-ai-guidance-hub`, shared by every service.
 - Local AWS credentials are dummy values (`test`/`test`, region `eu-west-2`) — everything points at `floci`, not real AWS. Bedrock is the exception: `CLAUDE_SONNET_MODEL_CONFIG` needs a real inference-profile ARN to exercise the LLM.
 
@@ -55,7 +57,7 @@ There is no test suite in this repo.
 | Port  | Service              |
 |-------|----------------------|
 | 3000  | UI                   |
-| 9229  | UI node inspector    |
+| 9229  | UI node inspector (`compose.debug.yaml` only) |
 | 8085  | API                  |
 | 8086  | search               |
 | 4566  | floci (AWS)          |
@@ -76,4 +78,4 @@ There is no test suite in this repo.
 ## Conventions
 
 - Python 3.13, managed with `uv`. Lint/format config is in `.ruff.toml` (88-col, double quotes, broad rule set including bandit `S` and mccabe complexity).
-- All docker images are pinned by `sha256` digest with a trailing comment giving the human-readable version — preserve both when bumping.
+- All docker images are pinned as `image:tag@sha256:<digest>` — preserve both when bumping.

@@ -1,8 +1,8 @@
 services:
   cdp-uploader:
-    image: defradigital/cdp-uploader@sha256:4749a2ff6ddd34ccdc2caf63afaac1f26f3b8f0dcfd775eb36511725f39deedd
+    image: defradigital/cdp-uploader:1.27.0@sha256:4749a2ff6ddd34ccdc2caf63afaac1f26f3b8f0dcfd775eb36511725f39deedd
     ports:
-      - '7337:7337'
+      - '127.0.0.1:7337:7337'
     links:
       - 'floci:floci'
       - 'redis:redis'

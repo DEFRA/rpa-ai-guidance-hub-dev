@@ -104,7 +104,7 @@ The services can still be started individually from their own repositories. This
 | Port | Service |
 |---|---|
 | 3000 | UI |
-| 9229 | UI node inspector |
+| 9229 | UI node inspector (only with `compose.debug.yaml`) |
 | 8085 | API |
 | 8086 | search |
 | 4566 | floci (AWS emulator) |

@@ -4,7 +4,7 @@ services:
       target: development
       context: ../repos/rpa-ai-guidance-hub-api
     ports:
-      - 8085:8085
+      - '127.0.0.1:8085:8085'
     links:
       - "floci:floci"
       - "mongodb:mongodb"
