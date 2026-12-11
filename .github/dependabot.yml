@@ -1,0 +1,61 @@
+version: 2
+
+updates:
+  # Update Dockerfile base images
+  - package-ecosystem: docker
+    directory: /compose/log-pipeline
+    cooldown:
+      default-days: 7
+    groups:
+      docker:
+        patterns:
+          - '*'
+    schedule:
+      interval: weekly
+      time: '10:30'
+      timezone: 'Europe/London'
+
+  # Update Docker Compose images
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /dependencies
+      - /service-compose
+    cooldown:
+      default-days: 7
+    groups:
+      docker-compose:
+        patterns:
+          - '*'
+    schedule:
+      interval: weekly
+      time: '10:30'
+      timezone: 'Europe/London'
+
+  # Update the log-pipeline's npm dependencies
+  - package-ecosystem: npm
+    directory: /compose/log-pipeline
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns:
+          - '*'
+    schedule:
+      interval: weekly
+      time: '10:30'
+      timezone: 'Europe/London'
+
+  # Update this repo's Python tooling
+  - package-ecosystem: uv
+    directory: /
+    cooldown:
+      default-days: 7
+    groups:
+      uv:
+        patterns:
+          - '*'
+    schedule:
+      interval: weekly
+      time: '10:30'
+      timezone: 'Europe/London'
