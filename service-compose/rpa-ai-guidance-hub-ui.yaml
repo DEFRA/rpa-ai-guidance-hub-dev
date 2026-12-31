@@ -22,6 +22,14 @@ services:
       # The repo's own compose.yml sets production, which flips convict to
       # redis-backed sessions, secure cookies and ECS logs.
       NODE_ENV: development
+      # Required: the UI will not start without it. Hard-set, not
+      # ${VAR:-default}: it also decides where the UI allows the perf test
+      # sign-in, which it refuses to start with here.
+      CDP_ENVIRONMENT: local
+      # The UI defaults to Entra, which needs real credentials; without .env
+      # nobody, and no test suite, could sign in.
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-local}
+      DEV_USER_ROLES: ${DEV_USER_ROLES:-Hub.Editor,Hub.Viewer}
       # Set LOG_FORMAT=ecs (shell or .env) to emit the JSON CDP receives, e.g.
       # when inspecting logs with `--profile logs`.
       LOG_FORMAT: ${LOG_FORMAT:-pino-pretty}
