@@ -2,10 +2,13 @@
 # the journey and perf tests can sign in through it. The UI uses it only
 # when ../.env points its ENTRA_* here, as ../.env.example does.
 #
-# A dependency, like cdp-uploader, not a service we develop here.
+# A dependency, like cdp-uploader, not a service we develop here. It is built
+# from GitHub, not pulled, because its published image has no arm64 build. Once
+# it has one, use that image, pinned by digest, instead.
 services:
   aice-entra-stub:
-    image: defradigital/aice-entra-stub:0.3.0@sha256:e3991c1510f8191d2adea6bc3a5b71ce30a2c14ab33206cb5dfc38c70a8e1ac6
+    # 0.3.0. The full commit, as a tag can move. Docker fetches it: no clone.
+    build: https://github.com/DEFRA/aice-entra-stub.git#eef97f2ccec8979d76e0c5fe85ae6770dc2ceb87
     ports:
       # The same port on the host and in the container: the browser and the
       # UI's server reach the stub at one URL, and its issuer includes the

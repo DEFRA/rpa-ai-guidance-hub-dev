@@ -146,7 +146,7 @@ docker compose exec floci aws s3 ls s3://rpa-ai-guidance-hub-source-docs --endpo
 
 ## Entra Sign-in
 
-`aice-entra-stub` is a stand-in for Microsoft Entra ID, so the UI can run its real Entra sign-in locally and the journey and perf tests can sign in through it, without a real account. It always runs, like cdp-uploader, from its published image.
+`aice-entra-stub` is a stand-in for Microsoft Entra ID, so the UI can run its real Entra sign-in locally and the journey and perf tests can sign in through it, without a real account. It always runs, like cdp-uploader. Its published image has no arm64 build, so Docker builds it from a pinned commit of [its repository](https://github.com/DEFRA/aice-entra-stub), without a clone in `repos/`. To upgrade it, change the commit and the version beside it in `dependencies/aice-entra-stub.yaml`, then run `docker compose up -d --build`.
 
 The UI uses it only when `.env` says so: the compose files have no sign-in defaults. `.env.example` has the `AUTH_PROVIDER` and `ENTRA_*` values for the stub, so copy them into a `.env` made before it was added, in place of any real Entra's. To skip Entra, set `AUTH_PROVIDER=local`, which signs in a dev user with `DEV_USER_ROLES`. Signing in at <http://localhost:3000> then sends the browser to the stub's list of users. Don't keep a real Entra's `ENTRA_CLIENT_SECRET` in `.env` while pointing the UI at the stub: the UI would send it to the stub. The stub is at `http://entra-stub.localhost:3010`: a `.localhost` name, which browsers resolve to 127.0.0.1 and the compose network resolves to the stub's container, so the browser and the UI's server reach it at one URL.
 

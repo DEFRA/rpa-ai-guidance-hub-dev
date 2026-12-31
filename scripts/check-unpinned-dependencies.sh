@@ -4,6 +4,7 @@
 #   - a FROM image has no @sha256: digest
 #   - a FROM image is built from an ARG (contains ${)
 #   - a Compose image: has no tag, or no @sha256: digest
+#   - a Compose build: or context: is a remote URL without a full commit
 set -euo pipefail
 
 status=0
@@ -41,6 +42,13 @@ while IFS= read -r file; do
       fail "$file: Compose image has no @sha256 digest: $line"
     fi
   done < <(grep -E '^[[:space:]]*image:' "$file" || true)
+  while IFS= read -r line; do
+    context=$(awk '{ print $2 }' <<<"$line" | tr -d "\"'")
+    if [[ "$context" =~ ^([a-z+]+://|git@|github\.com/) &&
+      ! "$context" =~ \#[0-9a-f]{40}(:.*)?$ ]]; then
+      fail "$file: remote build is not pinned to a full commit: $line"
+    fi
+  done < <(grep -E '^[[:space:]]*(build|context):' "$file" || true)
 done < <(git ls-files 'compose*.y*ml' '*/*.yaml' '*/*.yml' | grep -v '^\.github/')
 
 exit "$status"
