@@ -54,7 +54,7 @@ An example is provided at `.env.example`:
 cp .env.example .env
 ```
 
-`.env` is optional — the compose files supply working defaults for every variable, so the stack starts without it. Create one when you need real values (notably a real Bedrock inference profile in `CLAUDE_SONNET_MODEL_CONFIG`).
+The UI needs `.env` for its sign-in settings and session cookie password. The compose files supply working defaults for most other variables. Edit it when you need real values (notably a real Bedrock inference profile in `CLAUDE_SONNET_MODEL_CONFIG`).
 
 Note that `.env` holds *host*-oriented endpoints, for running a service directly on your machine against dockerised dependencies. The compose files hard-set the container-oriented equivalents over the top.
 
@@ -77,7 +77,9 @@ Note that `.env` holds *host*-oriented endpoints, for running a service directly
 | SOURCE_DOCS_S3_BUCKET | rpa-ai-guidance-hub-source-docs | No | Destination bucket for documents uploaded through cdp-uploader |
 | AWS_BEARER_TOKEN_BEDROCK | dummy_token_for_bedrock | No | Bedrock bearer token; replace to call a real model |
 | CLAUDE_SONNET_MODEL_CONFIG | placeholder profile ARN | No | `model_id,inference_profile[,guardrail_id:guardrail_version]`; the API will not start without it |
-| DEV_USER_ROLES | None (empty) | No | Comma-separated roles assigned to the UI local dev mock user (e.g. `Hub.Editor,Hub.Viewer`) |
+| AUTH_PROVIDER | None (the UI uses `entra`) | No | How the UI signs in: `entra`, with the `ENTRA_*` settings, or `local`, as a dev user |
+| ENTRA_* | None | With `entra` | Which Entra the UI signs in through. `.env.example` has the values for [aice-entra-stub](#entra-sign-in) |
+| DEV_USER_ROLES | None (empty) | No | Comma-separated roles assigned to the UI's dev user when `AUTH_PROVIDER=local` (e.g. `Hub.Editor,Hub.Viewer`). The stub's users have their roles in its clients file |
 
 ### Starting the Services
 
@@ -111,6 +113,7 @@ The services can still be started individually from their own repositories. This
 | 27017 | mongodb |
 | 6379 | redis |
 | 7337 | cdp-uploader |
+| 3010 | aice-entra-stub |
 | 9200 | opensearch (`logs` profile) |
 | 5601 | OpenSearch Dashboards (`logs` profile) |
 
@@ -139,6 +142,18 @@ Neither service consumes the uploader yet. The environment variables are in plac
 ```bash
 # what has been uploaded so far
 docker compose exec floci aws s3 ls s3://rpa-ai-guidance-hub-source-docs --endpoint-url=http://localhost:4566
+```
+
+## Entra Sign-in
+
+`aice-entra-stub` is a stand-in for Microsoft Entra ID, so the UI can run its real Entra sign-in locally and the journey and perf tests can sign in through it, without a real account. It always runs, like cdp-uploader. Its published image has no arm64 build, so Docker builds it from a pinned commit of [its repository](https://github.com/DEFRA/aice-entra-stub), without a clone in `repos/`. To upgrade it, change the commit and the version beside it in `dependencies/aice-entra-stub.yaml`, then run `docker compose up -d --build`.
+
+The UI uses it only when `.env` says so: the compose files have no sign-in defaults. `.env.example` has the `AUTH_PROVIDER` and `ENTRA_*` values for the stub, so copy them into a `.env` made before it was added, in place of any real Entra's. To skip Entra, set `AUTH_PROVIDER=local`, which signs in a dev user with `DEV_USER_ROLES`. Signing in at <http://localhost:3000> then sends the browser to the stub's list of users. Don't keep a real Entra's `ENTRA_CLIENT_SECRET` in `.env` while pointing the UI at the stub: the UI would send it to the stub. The stub is at `http://entra-stub.localhost:3010`: a `.localhost` name, which browsers resolve to 127.0.0.1 and the compose network resolves to the stub's container, so the browser and the UI's server reach it at one URL.
+
+The stub's clients file is `compose/aice-entra-stub/clients.json`: the UI, with the secret `not-a-secret`, and the users to sign in as. `compose/floci/start.d/02-aice-entra-stub.sh` uploads it to the `aice-entra-stub-clients` bucket at startup. To change the clients, edit the file and restart floci, or copy a file over it; the stub reads it again within a minute:
+
+```bash
+docker compose exec floci aws s3 cp /etc/floci/seed/aice-entra-stub/clients.json s3://aice-entra-stub-clients/clients.json --endpoint-url=http://localhost:4566
 ```
 
 ## Live Reload

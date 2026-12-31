@@ -13,6 +13,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+      # Not service_started: sign-in fails until the stub is listening, which
+      # a test suite started with the stack would hit.
+      aice-entra-stub:
+        condition: service_healthy
     env_file:
       - path: ../.env
         required: false
@@ -22,6 +26,10 @@ services:
       # The repo's own compose.yml sets production, which flips convict to
       # redis-backed sessions, secure cookies and ECS logs.
       NODE_ENV: development
+      # Required: the UI will not start without it. Hard-set, not
+      # ${VAR:-default}: it also decides where the UI allows the perf test
+      # sign-in, which it refuses to start with here.
+      CDP_ENVIRONMENT: local
       # Set LOG_FORMAT=ecs (shell or .env) to emit the JSON CDP receives, e.g.
       # when inspecting logs with `--profile logs`.
       LOG_FORMAT: ${LOG_FORMAT:-pino-pretty}
@@ -45,6 +53,8 @@ services:
       CDP_UPLOADER_BROWSER_URL: http://localhost:7337
       # Destination bucket named in the /initiate call.
       SOURCE_DOCS_S3_BUCKET: ${SOURCE_DOCS_S3_BUCKET:-rpa-ai-guidance-hub-source-docs}
+      # How the UI signs in (AUTH_PROVIDER, ENTRA_*) comes only from ../.env,
+      # with no defaults here. ../.env.example points it at aice-entra-stub.
     volumes:
       # `npm run start:dev` runs `vite build --watch`, which rebuilds the client
       # assets from ./src/client into /home/node/.public (not shadowed by this

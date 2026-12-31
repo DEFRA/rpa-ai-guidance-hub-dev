@@ -3,6 +3,7 @@ include:
   - ./service-compose/rpa-ai-guidance-hub-search.yaml
   - ./service-compose/rpa-ai-guidance-hub-ui.yaml
   - ./dependencies/cdp-uploader.yaml
+  - ./dependencies/aice-entra-stub.yaml
   - ./dependencies/log-pipeline.yaml
 services:
   floci:
@@ -24,6 +25,8 @@ services:
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-test}
     volumes:
       - ./compose/floci/start.d:/etc/floci/init/start.d:ro
+      # aice-entra-stub's clients file, which 02-aice-entra-stub.sh uploads.
+      - ./compose/aice-entra-stub:/etc/floci/seed/aice-entra-stub:ro
       - floci-data:/app/data
     healthcheck:
       # 99-ready.sh writes /tmp/READY once every start.d script has run, so
