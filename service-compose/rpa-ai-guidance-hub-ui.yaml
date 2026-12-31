@@ -13,6 +13,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+      # Not service_started: sign-in fails until the stub is listening, which
+      # a test suite started with the stack would hit.
+      aice-entra-stub:
+        condition: service_healthy
     env_file:
       - path: ../.env
         required: false
@@ -45,6 +49,8 @@ services:
       CDP_UPLOADER_BROWSER_URL: http://localhost:7337
       # Destination bucket named in the /initiate call.
       SOURCE_DOCS_S3_BUCKET: ${SOURCE_DOCS_S3_BUCKET:-rpa-ai-guidance-hub-source-docs}
+      # How the UI signs in (AUTH_PROVIDER, ENTRA_*) comes only from ../.env,
+      # with no defaults here. ../.env.example points it at aice-entra-stub.
     volumes:
       # `npm run start:dev` runs `vite build --watch`, which rebuilds the client
       # assets from ./src/client into /home/node/.public (not shadowed by this

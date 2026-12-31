@@ -1,0 +1,43 @@
+# A stand-in for Entra ID, so the UI runs its real Entra sign-in locally and
+# the journey and perf tests can sign in through it. The UI uses it only
+# when ../.env points its ENTRA_* here, as ../.env.example does.
+#
+# A dependency, like cdp-uploader, not a service we develop here.
+services:
+  aice-entra-stub:
+    image: defradigital/aice-entra-stub:0.3.0@sha256:e3991c1510f8191d2adea6bc3a5b71ce30a2c14ab33206cb5dfc38c70a8e1ac6
+    ports:
+      # The same port on the host and in the container: the browser and the
+      # UI's server reach the stub at one URL, and its issuer includes the
+      # port.
+      - '127.0.0.1:3010:3010'
+    depends_on:
+      # It reads its clients file from floci as it starts, and will not start
+      # without one. compose/floci/start.d/02-aice-entra-stub.sh puts it there,
+      # and the healthcheck waits for that.
+      floci:
+        condition: service_healthy
+    environment:
+      PORT: 3010
+      NODE_ENV: development
+      CDP_ENVIRONMENT: local
+      # Hard-set, not ${VAR:-default}: ../.env holds host-oriented values
+      # that would win. PUBLIC_URL is the UI's ENTRA_AUTHORITY_HOST: a
+      # .localhost name, which a browser on the host resolves to 127.0.0.1
+      # and the network alias below resolves to this container.
+      PUBLIC_URL: http://entra-stub.localhost:3010
+      FLOCI_ENDPOINT_URL: http://floci:4566
+      AWS_REGION: eu-west-2
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      LOG_FORMAT: ${LOG_FORMAT:-pino-pretty}
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:3010/health']
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    networks:
+      rpa-ai-guidance-hub:
+        aliases:
+          - entra-stub.localhost

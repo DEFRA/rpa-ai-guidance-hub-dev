@@ -1,0 +1,20 @@
+{
+  "clients": [
+    {
+      "clientId": "rpa-ai-guidance-hub-ui",
+      "name": "RPA AI Guidance Hub",
+      "service": "rpa-ai-guidance-hub-ui",
+      "redirectUris": [
+        "http://localhost:3000/login/callback"
+      ],
+      "secret": "not-a-secret",
+      "users": [
+        { "username": "viewer@entra-stub.test", "name": "Test Viewer", "roles": ["Hub.Viewer"] },
+        { "username": "editor@entra-stub.test", "name": "Test Editor", "roles": ["Hub.Viewer", "Hub.Editor"] },
+        { "username": "admin@entra-stub.test", "name": "Test Admin", "roles": ["Hub.Viewer", "Hub.Editor", "Hub.Admin"] },
+        { "username": "no-roles@entra-stub.test", "name": "Test No Roles", "roles": [] },
+        { "username": "perf-test@entra-stub.test", "name": "Perf Test User", "roles": ["Hub.Viewer", "Hub.Editor", "Hub.Admin"] }
+      ]
+    }
+  ]
+}
